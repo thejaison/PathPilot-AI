@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel Chat Planner</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #AC8E60; border-radius: 3px; }
+    .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+    @keyframes msgSlide { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .msg-anim { animation: msgSlide 0.35s ease-out forwards; }
+    @keyframes dotPulse { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+    .dot1 { animation: dotPulse 1.2s infinite 0s; }
+    .dot2 { animation: dotPulse 1.2s infinite 0.2s; }
+    .dot3 { animation: dotPulse 1.2s infinite 0.4s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .fade-in { animation: fadeIn 0.5s ease-out; }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            beige: '#AC8E60',
+            cream: '#E9DAC4',
+            cognac: '#E9DAC4',
+            navy: '#0A3150'
+          }
+        }
+      }
+    }
+  </script>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full" style="font-family: 'DM Sans', sans-serif; background: #0A3150;">
+  <div id="app-wrapper" class="h-full w-full flex flex-col overflow-hidden" style="background: #0A3150;">
+   <!-- Header -->
+   <header id="chat-header" class="flex items-center gap-3 px-5 py-4 shrink-0" style="background: #0A3150; border-bottom: 1px solid rgba(172,142,96,0.25);"><img src="images/pathagent.jpg" alt="Agent" class="w-11 h-11 rounded-full object-cover shrink-0" onerror="console.error('Agent image failed to load:', this.src); this.style.background='#AC8E60'; this.style.display='flex'; this.style.alignItems='center'; this.style.justifyContent='center';">
+    <div class="flex-1 min-w-0">
+     <h1 id="agent-name-display" class="text-base font-bold truncate" style="font-family:'Playfair Display',serif;color:#E9DAC4;">Voyager</h1>
+     <p class="text-xs" style="color:#AC8E60;">Travel Planning Assistant • Online</p>
+    </div>
+    <div class="flex items-center gap-1">
+     <span class="w-2 h-2 rounded-full" style="background:#6BCB77;"></span>
+    </div>
+   </header><!-- Chat Area -->
+   <div id="chat-area" class="flex-1 overflow-y-auto chat-scroll px-4 py-5 space-y-4" style="background: linear-gradient(180deg, #0A3150 0%, #0d3a5e 100%);">
+    <!-- Welcome message -->
+    <div class="flex gap-3 msg-anim">
+     <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1" style="background:#AC8E60;">
+      <i data-lucide="compass" style="width:14px;height:14px;color:#0A3150;"></i>
+     </div>
+     <div class="rounded-2xl rounded-tl-sm px-4 py-3 max-w-[85%]" style="background:rgba(233,218,196,0.1);border:1px solid rgba(172,142,96,0.2);">
+      <p id="welcome-msg" class="text-sm leading-relaxed" style="color:#E9DAC4;">Where shall we explore next? ✈️</p>
+      <p class="text-sm mt-2 leading-relaxed" style="color:rgba(233,218,196,0.7);">Tell me your destination, budget, and how many days you have — I'll craft the perfect itinerary for you!</p>
+     </div>
+    </div>
+   </div><!-- Input Form -->
+   <div class="shrink-0 px-4 py-4" style="background:#0A3150;border-top:1px solid rgba(172,142,96,0.25);">
+    <form id="trip-form" class="space-y-3">
+     <div class="flex gap-2">
+      <label for="location-input" class="sr-only">Location</label>
+      <div class="flex-1 flex items-center gap-2 rounded-xl px-3 py-2.5" style="background:rgba(233,218,196,0.08);border:1px solid rgba(172,142,96,0.3);">
+       <i data-lucide="map-pin" style="width:16px;height:16px;color:#AC8E60;" class="shrink-0"></i> <input id="location-input" type="text" placeholder="Where to? e.g. Tokyo, Paris..." class="bg-transparent text-sm w-full outline-none" style="color:#E9DAC4;" required>
+      </div>
+     </div>
+     <div class="flex gap-2">
+      <label for="budget-input" class="sr-only">Budget</label>
+      <div class="flex-1 flex items-center gap-2 rounded-xl px-3 py-2.5" style="background:rgba(233,218,196,0.08);border:1px solid rgba(172,142,96,0.3);">
+       <i data-lucide="wallet" style="width:16px;height:16px;color:#AC8E60;" class="shrink-0"></i> <input id="budget-input" type="number" placeholder="Budget ($)" class="bg-transparent text-sm w-full outline-none" style="color:#E9DAC4;" min="1" required>
+      </div><label for="days-input" class="sr-only">Days</label>
+      <div class="flex-1 flex items-center gap-2 rounded-xl px-3 py-2.5" style="background:rgba(233,218,196,0.08);border:1px solid rgba(172,142,96,0.3);">
+       <i data-lucide="calendar" style="width:16px;height:16px;color:#AC8E60;" class="shrink-0"></i> <input id="days-input" type="number" placeholder="Days" class="bg-transparent text-sm w-full outline-none" style="color:#E9DAC4;" min="1" max="90" required>
+      </div>
+     </div><button id="plan-btn" type="submit" class="w-full flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-all duration-200 hover:opacity-90 active:scale-[0.98]" style="background:#AC8E60;color:#0A3150;"> <i data-lucide="send" style="width:16px;height:16px;"></i> <span>Plan My Trip</span> </button>
+    </form>
+   </div>
+  </div>
+  <script>
+  const defaultConfig = {
+    agent_name: 'Voyager',
+    welcome_message: 'Where shall we explore next?',
+    background_color: '#0A3150',
+    surface_color: '#AC8E60',
+    text_color: '#E9DAC4',
+    primary_action_color: '#AC8E60',
+    secondary_action_color: '#E9DAC4',
+    font_family: 'DM Sans',
+    font_size: 14
+  };
+
+  function applyConfig(config) {
+    const c = { ...defaultConfig, ...config };
+    const font = `${c.font_family}, DM Sans, sans-serif`;
+    const headingFont = `Playfair Display, ${c.font_family}, serif`;
+    document.body.style.fontFamily = font;
+
+    document.getElementById('agent-name-display').textContent = c.agent_name;
+    document.getElementById('agent-name-display').style.fontFamily = headingFont;
+    document.getElementById('agent-name-display').style.color = c.text_color;
+    document.getElementById('agent-name-display').style.fontSize = `${c.font_size * 1.15}px`;
+
+    document.getElementById('welcome-msg').textContent = c.welcome_message + ' ✈️';
+    document.getElementById('welcome-msg').style.color = c.text_color;
+    document.getElementById('welcome-msg').style.fontSize = `${c.font_size}px`;
+
+    document.getElementById('app-wrapper').style.background = c.background_color;
+    document.getElementById('chat-header').style.background = c.background_color;
+    document.querySelector('#chat-header .w-11').style.background = c.surface_color;
+    document.querySelector('#chat-header p').style.color = c.surface_color;
+
+    const btn = document.getElementById('plan-btn');
+    btn.style.background = c.primary_action_color;
+    btn.style.color = c.background_color;
+    btn.style.fontSize = `${c.font_size}px`;
+
+    document.querySelectorAll('#trip-form input').forEach(inp => {
+      inp.style.color = c.text_color;
+      inp.style.fontSize = `${c.font_size}px`;
+    });
+  }
+
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => applyConfig(config),
+    mapToCapabilities: (config) => ({
+      recolorables: [
+        { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+        { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+        { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+        { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: v => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); } },
+        { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: v => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); } }
+      ],
+      borderables: [],
+      fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+      fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ['agent_name', config.agent_name || defaultConfig.agent_name],
+      ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+    ])
+  });
+
+  // Chat logic
+  const chatArea = document.getElementById('chat-area');
+  const form = document.getElementById('trip-form');
+
+  function addMessage(html, isUser = false) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flex gap-3 msg-anim ' + (isUser ? 'justify-end' : '');
+
+    if (isUser) {
+      wrapper.innerHTML = `<div class="rounded-2xl rounded-tr-sm px-4 py-3 max-w-[85%]" style="background:#AC8E60;"><p class="text-sm leading-relaxed" style="color:#0A3150;">${html}</p></div>`;
+    } else {
+      wrapper.innerHTML = `
+        <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1" style="background:#AC8E60;">
+          <i data-lucide="compass" style="width:14px;height:14px;color:#0A3150;"></i>
+        </div>
+        <div class="rounded-2xl rounded-tl-sm px-4 py-3 max-w-[85%]" style="background:rgba(233,218,196,0.1);border:1px solid rgba(172,142,96,0.2);">
+          <div class="text-sm leading-relaxed" style="color:#E9DAC4;">${html}</div>
+        </div>`;
+    }
+    chatArea.appendChild(wrapper);
+    lucide.createIcons();
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function showTyping() {
+    const el = document.createElement('div');
+    el.id = 'typing-indicator';
+    el.className = 'flex gap-3 msg-anim';
+    el.innerHTML = `
+      <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1" style="background:#AC8E60;">
+        <i data-lucide="compass" style="width:14px;height:14px;color:#0A3150;"></i>
+      </div>
+      <div class="rounded-2xl rounded-tl-sm px-4 py-3 flex gap-1.5 items-center" style="background:rgba(233,218,196,0.1);border:1px solid rgba(172,142,96,0.2);">
+        <span class="w-2 h-2 rounded-full dot1" style="background:#AC8E60;"></span>
+        <span class="w-2 h-2 rounded-full dot2" style="background:#AC8E60;"></span>
+        <span class="w-2 h-2 rounded-full dot3" style="background:#AC8E60;"></span>
+      </div>`;
+    chatArea.appendChild(el);
+    lucide.createIcons();
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing-indicator');
+    if (t) t.remove();
+  }
+
+  function generateItinerary(location, budget, days) {
+    const dailyBudget = Math.round(budget / days);
+    const activities = {
+      morning: ['Visit local markets', 'Explore historic landmarks', 'Take a walking tour', 'Visit a famous museum', 'Enjoy a sunrise viewpoint', 'Stroll through botanical gardens'],
+      afternoon: ['Try local street food', 'Visit cultural sites', 'Take a cooking class', 'Explore hidden neighborhoods', 'Visit art galleries', 'Relax at a scenic cafe'],
+      evening: ['Enjoy sunset views', 'Experience nightlife', 'Dine at a local restaurant', 'Attend a cultural show', 'Night market exploration', 'Rooftop dinner experience']
+    };
+
+    const accommodations = dailyBudget > 200 ? '🏨 Boutique Hotel' : dailyBudget > 100 ? '🏠 Comfortable Guesthouse' : '🛏️ Budget Hostel';
+    const transport = dailyBudget > 150 ? '🚕 Private transfers' : dailyBudget > 80 ? '🚌 Public transit + occasional taxi' : '🚶 Walking + public transit';
+
+    let html = `<p class="font-semibold text-base mb-3" style="font-family:'Playfair Display',serif;color:#AC8E60;">✨ Your ${location} Adventure — ${days} Day${days > 1 ? 's' : ''}</p>`;
+    html += `<div class="mb-3 p-2.5 rounded-lg" style="background:rgba(172,142,96,0.12);">
+      <p class="text-xs font-semibold mb-1" style="color:#AC8E60;">📋 Trip Overview</p>
+      <p class="text-xs" style="color:rgba(233,218,196,0.8);">${accommodations} • ${transport}</p>
+      <p class="text-xs" style="color:rgba(233,218,196,0.8);">💰 ~$${dailyBudget}/day budget</p>
+    </div>`;
+
+    const maxShow = Math.min(days, 5);
+    for (let d = 1; d <= maxShow; d++) {
+      const m = activities.morning[(d - 1) % activities.morning.length];
+      const a = activities.afternoon[(d - 1) % activities.afternoon.length];
+      const e = activities.evening[(d - 1) % activities.evening.length];
+      html += `<div class="mb-2 p-2.5 rounded-lg" style="background:rgba(172,142,96,0.08);">
+        <p class="text-xs font-bold mb-1" style="color:#AC8E60;">Day ${d}</p>
+        <p class="text-xs" style="color:rgba(233,218,196,0.8);">🌅 ${m}</p>
+        <p class="text-xs" style="color:rgba(233,218,196,0.8);">☀️ ${a}</p>
+        <p class="text-xs" style="color:rgba(233,218,196,0.8);">🌙 ${e}</p>
+      </div>`;
+    }
+    if (days > 5) html += `<p class="text-xs mt-1" style="color:rgba(233,218,196,0.5);">+ ${days - 5} more days of adventure...</p>`;
+
+    html += `<p class="text-xs mt-3 pt-2" style="color:#AC8E60;border-top:1px solid rgba(172,142,96,0.2);">💡 <em>Tip: Book accommodations early and keep ~20% of budget as reserve!</em></p>`;
+    return html;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const loc = document.getElementById('location-input').value.trim();
+    const budget = parseInt(document.getElementById('budget-input').value);
+    const days = parseInt(document.getElementById('days-input').value);
+    if (!loc || !budget || !days) return;
+
+    addMessage(`📍 <strong>${loc}</strong> • 💰 $${budget.toLocaleString()} • 📅 ${days} day${days > 1 ? 's' : ''}`, true);
+    form.reset();
+
+    showTyping();
+    setTimeout(() => {
+      removeTyping();
+      addMessage(generateItinerary(loc, budget, days));
+    }, 1500);
+  });
+
+  lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e7822d2a445e14a',t:'MTc3NTM4NzczOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
